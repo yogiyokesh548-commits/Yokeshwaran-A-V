@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>YOKESH.EXE — Game Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--pixel:#00ff88;--pixel2:#ff6b35;--pixel3:#a855f7;--pixel4:#38bdf8;--bg:#0a0a0f;--bg2:#0f0f1a;--bg3:#141428;--text:#e2e8f0;--muted:#64748b;--gold:#fbbf24;--red:#ef4444;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;overflow-x:hidden;cursor:none;}
+#cursor{position:fixed;width:16px;height:16px;border:2px solid var(--pixel);pointer-events:none;z-index:9999;top:0;left:0;transform:translate(-8px,-8px);}
+#cursor-dot{position:fixed;width:4px;height:4px;background:var(--pixel);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);top:0;left:0;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.12) 3px,rgba(0,0,0,0.12) 4px);pointer-events:none;z-index:9998;}
+#boot{position:fixed;inset:0;background:#000;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;}
+.boot-logo{font-size:clamp(1rem,4vw,2.2rem);color:var(--pixel);letter-spacing:4px;animation:bootpulse 0.8s infinite;}
+@keyframes bootpulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.boot-bar-wrap{width:min(400px,80vw);margin-top:3rem;border:2px solid var(--pixel);padding:4px;}
+.boot-bar{height:18px;background:var(--pixel);width:0%;}
+.boot-txt{color:var(--pixel);font-size:10px;margin-top:1rem;letter-spacing:2px;}
+.boot-sys{color:var(--muted);font-size:8px;margin-top:0.5rem;letter-spacing:1px;}
+#starsCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+#worldCanvas{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0.55;}
+
+/* ===== YOKO COMPANION ===== */
+#yokoCanvas{position:fixed;bottom:0;left:0;width:100%;height:110px;pointer-events:none;z-index:801;}
+#yoko-bubble{
+  position:fixed;bottom:118px;left:120px;
+  background:#020d08;border:2px solid var(--pixel);
+  color:var(--pixel);font-family:'Press Start 2P',monospace;
+  font-size:8px;line-height:1.9;padding:10px 14px;
+  max-width:260px;min-width:120px;
+  pointer-events:none;opacity:0;
+  transition:opacity 0.25s;z-index:802;
+  word-break:break-word;
+}
+#yoko-bubble::after{
+  content:'';position:absolute;bottom:-10px;left:18px;
+  border-left:7px solid transparent;border-right:7px solid transparent;
+  border-top:10px solid var(--pixel);
+}
+#yoko-label{
+  position:fixed;bottom:112px;left:0;
+  font-family:'Press Start 2P',monospace;font-size:7px;
+  color:rgba(0,255,136,0.35);letter-spacing:2px;
+  pointer-events:none;z-index:802;
+  text-align:center;width:100%;
+}
+
+main{position:relative;z-index:2;}
+#hud-nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:0.6rem 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,255,136,0.15);background:rgba(10,10,15,0.92);backdrop-filter:blur(8px);}
+.hud-logo{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--pixel);letter-spacing:2px;}
+.hud-links{display:flex;gap:1.5rem;}
+.hud-links a{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);text-decoration:none;letter-spacing:2px;text-transform:uppercase;transition:color 0.2s;padding:4px 8px;border:1px solid transparent;}
+.hud-links a:hover{color:var(--pixel);border-color:rgba(0,255,136,0.3);}
+.xp-wrap{display:flex;align-items:center;gap:8px;}
+.xp-lbl{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gold);}
+.xp-bar-out{width:80px;height:8px;border:1px solid var(--gold);background:rgba(251,191,36,0.1);}
+.xp-bar-in{height:100%;background:var(--gold);width:0%;transition:width 1s ease;}
+.xp-lvl{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--gold);}
+
+#hero{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:6rem 2rem 4rem;text-align:center;}
+.h-ey{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:6px;color:var(--pixel);text-transform:uppercase;margin-bottom:1.5rem;opacity:0;}
+.h-name{font-family:'Press Start 2P',monospace;font-size:clamp(1.4rem,4vw,3rem);line-height:1.5;color:#fff;margin-bottom:1rem;opacity:0;}
+.h-name .acc{color:var(--pixel);}
+.h-title{font-family:'Share Tech Mono',monospace;font-size:clamp(0.9rem,2vw,1.2rem);color:var(--muted);letter-spacing:3px;margin-bottom:2.5rem;opacity:0;}
+.h-stats{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;margin-bottom:3rem;opacity:0;}
+.stat-b{text-align:center;}
+.stat-lbl{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);letter-spacing:1px;margin-bottom:8px;}
+.stat-bar{width:120px;height:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.03);overflow:hidden;}
+.stat-fill{height:100%;position:relative;}
+.stat-fill::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 6px,rgba(0,0,0,0.3) 6px,rgba(0,0,0,0.3) 7px);}
+.stat-val{font-family:'Press Start 2P',monospace;font-size:7px;color:#fff;margin-top:4px;}
+.h-cta{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;opacity:0;}
+.btn-play{font-family:'Press Start 2P',monospace;font-size:10px;padding:14px 28px;background:var(--pixel);color:#000;border:none;cursor:none;letter-spacing:2px;transition:all 0.15s;text-decoration:none;display:inline-block;clip-path:polygon(6px 0%,100% 0%,100% calc(100% - 6px),calc(100% - 6px) 100%,0% 100%,0% 6px);}
+.btn-play:hover{background:#fff;}
+.btn-ol{font-family:'Press Start 2P',monospace;font-size:10px;padding:13px 27px;background:transparent;color:var(--pixel);border:2px solid var(--pixel);cursor:none;letter-spacing:2px;transition:all 0.15s;text-decoration:none;display:inline-block;}
+.btn-ol:hover{background:rgba(0,255,136,0.1);}
+.scroll-hint{margin-top:3rem;font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);letter-spacing:2px;animation:blink 1.2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+.sec{max-width:1100px;margin:0 auto;padding:6rem 2rem;}
+.sec-head{margin-bottom:3rem;}
+.sec-tag{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--pixel);letter-spacing:3px;margin-bottom:0.6rem;}
+.sec-title{font-family:'Press Start 2P',monospace;font-size:clamp(1rem,2.5vw,1.6rem);color:#fff;line-height:1.5;}
+.px-rule{width:60px;height:3px;background:var(--pixel);margin-top:1rem;}
+.about-split{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;}
+.acard{background:var(--bg2);border:1px solid rgba(0,255,136,0.12);padding:2rem;}
+.acard-head{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--pixel);letter-spacing:2px;margin-bottom:1.2rem;padding-bottom:0.8rem;border-bottom:1px solid rgba(0,255,136,0.1);}
+.bio{color:#94a3b8;line-height:1.9;font-size:15px;}
+.char-sheet{display:flex;flex-direction:column;gap:1rem;}
+.crow{display:flex;align-items:center;gap:1rem;}
+.cname{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:1px;width:80px;flex-shrink:0;}
+.cbar{flex:1;height:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);overflow:hidden;}
+.cfill{height:100%;width:0%;transition:width 1.4s ease;}
+.cval{font-family:'Press Start 2P',monospace;font-size:7px;color:#fff;width:28px;text-align:right;flex-shrink:0;}
+.bdg-row{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:1.5rem;}
+.bdg{font-family:'Share Tech Mono',monospace;font-size:11px;padding:4px 10px;border:1px solid;letter-spacing:1px;}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;}
+.sk-card{background:var(--bg2);border:1px solid rgba(255,255,255,0.07);padding:1.4rem;transition:border-color 0.2s,transform 0.2s;position:relative;overflow:hidden;}
+.sk-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c,var(--pixel));opacity:0.7;}
+.sk-card:hover{border-color:rgba(0,255,136,0.3);transform:translateY(-4px);}
+.sk-icon{font-size:18px;margin-bottom:0.8rem;}
+.sk-name{font-family:'Share Tech Mono',monospace;font-size:13px;color:#fff;letter-spacing:1px;margin-bottom:0.8rem;}
+.sk-tier{font-family:'Press Start 2P',monospace;font-size:7px;margin-bottom:0.7rem;letter-spacing:1px;}
+.sk-dots{display:flex;gap:4px;}
+.dot{width:10px;height:10px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);}
+.dot.on{background:var(--c,var(--pixel));border-color:var(--c,var(--pixel));}
+.pj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.5rem;}
+.pj-card{background:var(--bg2);border:1px solid rgba(255,255,255,0.07);overflow:hidden;transition:all 0.25s;cursor:none;position:relative;}
+.pj-card:hover{border-color:var(--pixel2);transform:translateY(-6px);}
+.pj-card:hover .pj-ov{opacity:1;}
+.pj-thumb{width:100%;aspect-ratio:16/9;background:var(--bg3);position:relative;overflow:hidden;}
+.pj-cv{width:100%;height:100%;display:block;}
+.pj-ov{position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.2s;}
+.pj-play-lbl{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--pixel);border:2px solid var(--pixel);padding:10px 20px;letter-spacing:2px;}
+.pj-genre{position:absolute;top:10px;left:10px;font-family:'Press Start 2P',monospace;font-size:7px;padding:4px 10px;letter-spacing:1px;z-index:1;}
+.pj-stars{position:absolute;top:10px;right:10px;font-size:10px;}
+.pj-body{padding:1.4rem;}
+.pj-title{font-family:'Press Start 2P',monospace;font-size:12px;color:#fff;margin-bottom:0.5rem;line-height:1.5;}
+.pj-desc{color:#64748b;font-size:13px;line-height:1.7;margin-bottom:1rem;}
+.pj-tags{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem;}
+.pj-tag{font-family:'Share Tech Mono',monospace;font-size:10px;padding:2px 8px;border:1px solid rgba(255,255,255,0.1);color:var(--muted);letter-spacing:1px;}
+.pj-foot{display:flex;align-items:center;justify-content:space-between;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.05);}
+.pj-status{font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:1px;}
+.pj-xp{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);}
+.btn-itch{display:inline-flex;align-items:center;gap:8px;font-family:'Press Start 2P',monospace;font-size:8px;padding:9px 16px;background:transparent;color:var(--pixel2);border:2px solid var(--pixel2);text-decoration:none;letter-spacing:1px;transition:all 0.15s;margin-top:0.8rem;}
+.btn-itch:hover{background:rgba(255,107,53,0.15);color:#fff;border-color:#fff;}
+.edu-tl{position:relative;padding-left:2rem;}
+.edu-tl::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--pixel),transparent);}
+.edu-node{position:relative;padding:1.8rem 2rem;background:var(--bg2);border:1px solid rgba(255,255,255,0.07);margin-bottom:1.5rem;border-left:2px solid var(--pixel);}
+.edu-node::before{content:'';position:absolute;left:-2.35rem;top:50%;transform:translateY(-50%);width:10px;height:10px;background:var(--pixel);border:2px solid var(--bg);}
+.edu-year{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--pixel);margin-bottom:0.5rem;letter-spacing:1px;}
+.edu-deg{font-family:'Press Start 2P',monospace;font-size:10px;color:#fff;margin-bottom:0.4rem;line-height:1.6;}
+.edu-sch{font-family:'Share Tech Mono',monospace;font-size:13px;color:#94a3b8;letter-spacing:1px;}
+.edu-fld{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);margin-top:0.3rem;letter-spacing:1px;}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;}
+.ach-card{background:var(--bg2);border:1px solid rgba(255,255,255,0.07);padding:1.2rem;display:flex;align-items:center;gap:1rem;transition:border-color 0.2s;}
+.ach-card.unlocked{border-color:rgba(251,191,36,0.3);}
+.ach-card.locked{opacity:0.4;}
+.ach-ico{width:48px;height:48px;border:2px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;}
+.ach-card.unlocked .ach-ico{border-color:var(--gold);background:rgba(251,191,36,0.1);}
+.ach-title{font-family:'Press Start 2P',monospace;font-size:8px;color:#fff;line-height:1.5;margin-bottom:4px;}
+.ach-desc{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.5px;}
+.ach-xp{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);margin-top:4px;}
+.ct-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+.ct-card{background:var(--bg2);border:1px solid rgba(0,255,136,0.1);padding:1.6rem;text-decoration:none;display:flex;flex-direction:column;gap:0.5rem;transition:all 0.2s;position:relative;overflow:hidden;}
+.ct-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--pixel);transform:scaleX(0);transition:transform 0.2s;}
+.ct-card:hover::after{transform:scaleX(1);}
+.ct-card:hover{border-color:rgba(0,255,136,0.3);transform:translateY(-3px);}
+.ct-type{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);letter-spacing:3px;margin-bottom:0.3rem;}
+.ct-val{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--pixel);letter-spacing:1px;word-break:break-all;}
+.ct-ico{font-size:20px;margin-bottom:0.3rem;}
+footer{border-top:1px solid rgba(255,255,255,0.05);text-align:center;padding:2rem 2rem 8rem;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);letter-spacing:2px;}
+.fp-hp{display:flex;justify-content:center;gap:3px;margin-top:0.8rem;}
+.hp{width:10px;height:10px;background:var(--red);}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity 0.7s,transform 0.7s;}
+.reveal.in{opacity:1;transform:none;}
+@media(max-width:768px){.about-split{grid-template-columns:1fr;}.ct-row{grid-template-columns:1fr;}.hud-links{display:none;}.xp-wrap{display:none;}}
+@media(max-width:480px){.sk-grid{grid-template-columns:1fr 1fr;}.pj-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<div id="boot">
+  <div class="boot-logo">YOKESH.EXE</div>
+  <div style="margin-top:1.5rem;font-family:'Press Start 2P',monospace;font-size:9px;color:#2a2a2a;letter-spacing:2px;">GAME DEVELOPER OS v2.0</div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="bootBar"></div></div>
+  <div class="boot-txt" id="bootTxt">LOADING...</div>
+  <div class="boot-sys" id="bootSys">Initializing game engine...</div>
+</div>
+
+<canvas id="starsCanvas"></canvas>
+<canvas id="worldCanvas"></canvas>
+
+<!-- YOKO COMPANION -->
+<canvas id="yokoCanvas"></canvas>
+<div id="yoko-bubble"></div>
+<div id="yoko-label">[ CLICK YOKO TO INTERACT ]</div>
+
+<main>
+<nav id="hud-nav">
+  <div class="hud-logo">YAV.EXE</div>
+  <div class="hud-links">
+    <a href="#hero">HOME</a>
+    <a href="#about">STATS</a>
+    <a href="#skills">SKILLS</a>
+    <a href="#projects">QUESTS</a>
+    <a href="#achievements">TROPHIES</a>
+    <a href="#contact">PARTY</a>
+  </div>
+  <div class="xp-wrap">
+    <div class="xp-lbl">XP</div>
+    <div class="xp-bar-out"><div class="xp-bar-in" id="xpBar"></div></div>
+    <div class="xp-lvl">LVL 8</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div style="max-width:900px;">
+    <div class="h-ey" id="hEy">// PLAYER ONE HAS ENTERED //</div>
+    <h1 class="h-name" id="hName"><span class="acc">YOKESHWARAN</span><br/>A V</h1>
+    <p class="h-title" id="hTitle">GAME DEVELOPER &nbsp;·&nbsp; UNITY &nbsp;·&nbsp; UNREAL &nbsp;·&nbsp; C# &nbsp;·&nbsp; BLENDER</p>
+    <div class="h-stats" id="hStats">
+      <div class="stat-b"><div class="stat-lbl">CREATIVITY</div><div class="stat-bar"><div class="stat-fill" style="width:92%;background:var(--pixel);"></div></div><div class="stat-val">92</div></div>
+      <div class="stat-b"><div class="stat-lbl">CODING</div><div class="stat-bar"><div class="stat-fill" style="width:85%;background:var(--pixel4);"></div></div><div class="stat-val">85</div></div>
+      <div class="stat-b"><div class="stat-lbl">3D CRAFT</div><div class="stat-bar"><div class="stat-fill" style="width:75%;background:var(--pixel3);"></div></div><div class="stat-val">75</div></div>
+      <div class="stat-b"><div class="stat-lbl">PASSION</div><div class="stat-bar"><div class="stat-fill" style="width:99%;background:var(--pixel2);"></div></div><div class="stat-val">99</div></div>
+    </div>
+    <div class="h-cta" id="hCta">
+      <a href="#projects" class="btn-play">&#9654; VIEW QUESTS</a>
+      <a href="#contact" class="btn-ol">SEND MESSAGE</a>
+    </div>
+    <div class="scroll-hint" style="margin-top:3rem;">&#9660; SCROLL TO EXPLORE &#9660;</div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="sec">
+  <div class="sec-head reveal">
+    <div class="sec-tag">// 01 — CHARACTER INFO</div>
+    <h2 class="sec-title">PLAYER STATS</h2>
+    <div class="px-rule"></div>
+  </div>
+  <div class="about-split reveal">
+    <div>
+      <div class="acard">
+        <div class="acard-head">BIO.LOG</div>
+        <p class="bio">3rd year B.Tech IT student at P.A. College of Engineering and Technology, Tamil Nadu. I don't just play games — I build the worlds people lose themselves in.</p>
+        <p class="bio" style="margin-top:1rem;">Specializing in Unity and C# game architecture, with a passion for procedural generation and that magical polish that makes players say "just one more level."</p>
+        <div class="bdg-row">
+          <span class="bdg" style="color:var(--pixel);border-color:rgba(0,255,136,0.3);">UNITY CERTIFIED</span>
+          <span class="bdg" style="color:var(--pixel4);border-color:rgba(56,189,248,0.3);">OPEN SOURCE</span>
+          <span class="bdg" style="color:var(--gold);border-color:rgba(251,191,36,0.3);">INDIE DEV</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="acard">
+        <div class="acard-head">CHARACTER SHEET</div>
+        <div class="char-sheet">
+          <div class="crow"><span class="cname">UNITY</span><div class="cbar"><div class="cfill" data-w="85" style="background:var(--pixel);"></div></div><span class="cval">85</span></div>
+          <div class="crow"><span class="cname">C#</span><div class="cbar"><div class="cfill" data-w="80" style="background:var(--pixel4);"></div></div><span class="cval">80</span></div>
+          <div class="crow"><span class="cname">BLENDER</span><div class="cbar"><div class="cfill" data-w="60" style="background:var(--pixel2);"></div></div><span class="cval">60</span></div>
+          <div class="crow"><span class="cname">UNREAL</span><div class="cbar"><div class="cfill" data-w="50" style="background:var(--pixel3);"></div></div><span class="cval">50</span></div>
+          <div class="crow"><span class="cname">C++</span><div class="cbar"><div class="cfill" data-w="65" style="background:var(--gold);"></div></div><span class="cval">65</span></div>
+          <div class="crow"><span class="cname">PYTHON</span><div class="cbar"><div class="cfill" data-w="70" style="background:#60a5fa;"></div></div><span class="cval">70</span></div>
+          <div class="crow"><span class="cname">GIT</span><div class="cbar"><div class="cfill" data-w="72" style="background:#f472b6;"></div></div><span class="cval">72</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills" class="sec">
+  <div class="sec-head reveal"><div class="sec-tag">// 02 — LOADOUT</div><h2 class="sec-title">SKILL TREE</h2><div class="px-rule"></div></div>
+  <div class="sk-grid reveal">
+    <div class="sk-card" style="--c:var(--pixel)"><div class="sk-icon">🎮</div><div class="sk-name">UNITY ENGINE</div><div class="sk-tier" style="color:var(--pixel)">ADVANCED</div><div class="sk-dots"><div class="dot on" style="--c:var(--pixel)"></div><div class="dot on" style="--c:var(--pixel)"></div><div class="dot on" style="--c:var(--pixel)"></div><div class="dot on" style="--c:var(--pixel)"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:var(--pixel4)"><div class="sk-icon">⌨️</div><div class="sk-name">C# SCRIPTING</div><div class="sk-tier" style="color:var(--pixel4)">ADVANCED</div><div class="sk-dots"><div class="dot on" style="--c:var(--pixel4)"></div><div class="dot on" style="--c:var(--pixel4)"></div><div class="dot on" style="--c:var(--pixel4)"></div><div class="dot on" style="--c:var(--pixel4)"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:var(--pixel2)"><div class="sk-icon">🧊</div><div class="sk-name">BLENDER 3D</div><div class="sk-tier" style="color:var(--pixel2)">INTERMEDIATE</div><div class="sk-dots"><div class="dot on" style="--c:var(--pixel2)"></div><div class="dot on" style="--c:var(--pixel2)"></div><div class="dot on" style="--c:var(--pixel2)"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:var(--pixel3)"><div class="sk-icon">⚡</div><div class="sk-name">UNREAL ENGINE</div><div class="sk-tier" style="color:var(--pixel3)">INTERMEDIATE</div><div class="sk-dots"><div class="dot on" style="--c:var(--pixel3)"></div><div class="dot on" style="--c:var(--pixel3)"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:var(--gold)"><div class="sk-icon">🔧</div><div class="sk-name">C++ / PYTHON</div><div class="sk-tier" style="color:var(--gold)">INTERMEDIATE</div><div class="sk-dots"><div class="dot on" style="--c:var(--gold)"></div><div class="dot on" style="--c:var(--gold)"></div><div class="dot on" style="--c:var(--gold)"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:#f472b6"><div class="sk-icon">🎨</div><div class="sk-name">GAME DESIGN</div><div class="sk-tier" style="color:#f472b6">ADVANCED</div><div class="sk-dots"><div class="dot on" style="--c:#f472b6"></div><div class="dot on" style="--c:#f472b6"></div><div class="dot on" style="--c:#f472b6"></div><div class="dot on" style="--c:#f472b6"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:#60a5fa"><div class="sk-icon">🔱</div><div class="sk-name">GIT & GITHUB</div><div class="sk-tier" style="color:#60a5fa">INTERMEDIATE</div><div class="sk-dots"><div class="dot on" style="--c:#60a5fa"></div><div class="dot on" style="--c:#60a5fa"></div><div class="dot on" style="--c:#60a5fa"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="sk-card" style="--c:#34d399"><div class="sk-icon">🌍</div><div class="sk-name">3D MODELING</div><div class="sk-tier" style="color:#34d399">LEARNING</div><div class="sk-dots"><div class="dot on" style="--c:#34d399"></div><div class="dot on" style="--c:#34d399"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" class="sec">
+  <div class="sec-head reveal"><div class="sec-tag">// 03 — QUEST LOG</div><h2 class="sec-title">COMPLETED BUILDS</h2><div class="px-rule"></div></div>
+  <div class="pj-grid reveal">
+    <!-- Frog Ninja -->
+    <div class="pj-card" id="proj-frog">
+      <div class="pj-thumb">
+        <canvas class="pj-cv" id="pj1"></canvas>
+        <div class="pj-genre" style="background:rgba(255,107,53,0.2);color:var(--pixel2);border:1px solid rgba(255,107,53,0.4);">2D PLATFORMER</div>
+        <div class="pj-stars"><span style="color:var(--gold)">★★★★</span><span style="color:var(--muted)">★</span></div>
+        <div class="pj-ov">
+          <a href="https://yokeshwaran7410.itch.io/frog-ninja-mobile" target="_blank" rel="noopener" class="pj-play-lbl" style="text-decoration:none;cursor:pointer;">▶ PLAY NOW</a>
+        </div>
+      </div>
+      <div class="pj-body">
+        <div class="pj-title">FROG NINJA</div>
+        <div class="pj-desc">2D pixel platformer with a stealthy ninja frog. Tight controls, enemy AI, multi-level progression and custom sprite animations built from scratch in Unity.</div>
+        <div class="pj-tags"><span class="pj-tag">UNITY</span><span class="pj-tag">C#</span><span class="pj-tag">PIXEL ART</span><span class="pj-tag">AI</span></div>
+        <a href="https://yokeshwaran7410.itch.io/frog-ninja-mobile" target="_blank" rel="noopener" class="btn-itch">🎮 PLAY ON ITCH.IO</a>
+        <div class="pj-foot" style="margin-top:0.8rem;"><span class="pj-status" style="color:var(--pixel)">✓ COMPLETED</span><span class="pj-xp">+2400 XP</span></div>
+      </div>
+    </div>
+    <!-- Terra Unknown -->
+    <div class="pj-card" id="proj-terra">
+      <div class="pj-thumb">
+        <canvas class="pj-cv" id="pj2"></canvas>
+        <div class="pj-genre" style="background:rgba(168,85,247,0.2);color:var(--pixel3);border:1px solid rgba(168,85,247,0.4);">3D TERRAIN</div>
+        <div class="pj-stars"><span style="color:var(--gold)">★★★</span><span style="color:var(--muted)">★★</span></div>
+        <div class="pj-ov"><div class="pj-play-lbl">VIEW DEMO</div></div>
+      </div>
+      <div class="pj-body">
+        <div class="pj-title">TERRA UNKNOWN</div>
+        <div class="pj-desc">3D Unity terrain world with Blender assets, custom shaders and dynamic lighting. Open world in active development.</div>
+        <div class="pj-tags"><span class="pj-tag">UNITY</span><span class="pj-tag">BLENDER</span><span class="pj-tag">HLSL</span><span class="pj-tag">TERRAIN</span></div>
+        <div class="pj-foot"><span class="pj-status" style="color:var(--gold)">⟳ IN PROGRESS</span><span class="pj-xp">+??? XP</span></div>
+      </div>
+    </div>
+    <!-- Classified -->
+    <div class="pj-card" id="proj-secret" style="border-style:dashed;border-color:rgba(255,255,255,0.06);">
+      <div class="pj-thumb" style="background:#06060f;">
+        <canvas class="pj-cv" id="pj3"></canvas>
+        <div class="pj-genre" style="background:rgba(100,116,139,0.15);color:var(--muted);border:1px solid rgba(100,116,139,0.25);">UNKNOWN</div>
+      </div>
+      <div class="pj-body">
+        <div class="pj-title" style="color:var(--muted)">??? CLASSIFIED ???</div>
+        <div class="pj-desc">Something is being forged in the darkness. Secret mechanics. Uncharted worlds. Coming soon.</div>
+        <div class="pj-tags"><span class="pj-tag" style="border-color:rgba(255,255,255,0.04)">???</span></div>
+        <div class="pj-foot"><span class="pj-status" style="color:var(--muted)">⬛ LOCKED</span><span class="pj-xp" style="color:var(--muted)">??? XP</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section id="education" class="sec">
+  <div class="sec-head reveal"><div class="sec-tag">// 04 — ORIGIN STORY</div><h2 class="sec-title">TRAINING ARC</h2><div class="px-rule"></div></div>
+  <div class="edu-tl reveal">
+    <div class="edu-node">
+      <div class="edu-year">2023 — 2027</div>
+      <div class="edu-deg">B.TECH INFORMATION TECHNOLOGY</div>
+      <div class="edu-sch">P.A. College of Engineering and Technology</div>
+      <div class="edu-fld">Tamil Nadu, India &nbsp;·&nbsp; Expected: 2027</div>
+    </div>
+  </div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="achievements" class="sec">
+  <div class="sec-head reveal"><div class="sec-tag">// 05 — TROPHY ROOM</div><h2 class="sec-title">ACHIEVEMENTS</h2><div class="px-rule"></div></div>
+  <div class="ach-grid reveal">
+    <div class="ach-card unlocked"><div class="ach-ico">🏆</div><div><div class="ach-title">FIRST RELEASE</div><div class="ach-desc">Shipped Frog Ninja</div><div class="ach-xp">+500 XP</div></div></div>
+    <div class="ach-card unlocked"><div class="ach-ico">🎓</div><div><div class="ach-title">ENROLLED</div><div class="ach-desc">Started B.Tech IT</div><div class="ach-xp">+300 XP</div></div></div>
+    <div class="ach-card unlocked"><div class="ach-ico">🧊</div><div><div class="ach-title">3D PIONEER</div><div class="ach-desc">First Blender export</div><div class="ach-xp">+400 XP</div></div></div>
+    <div class="ach-card unlocked"><div class="ach-ico">⚡</div><div><div class="ach-title">MULTI-ENGINE</div><div class="ach-desc">Unity + Unreal learned</div><div class="ach-xp">+600 XP</div></div></div>
+    <div class="ach-card unlocked"><div class="ach-ico">🕹️</div><div><div class="ach-title">ITCH.IO LAUNCH</div><div class="ach-desc">Published on itch.io</div><div class="ach-xp">+800 XP</div></div></div>
+    <div class="ach-card locked"><div class="ach-ico">🌐</div><div><div class="ach-title">GAME JAM WIN</div><div class="ach-desc">Win a public jam</div><div class="ach-xp">+1000 XP</div></div></div>
+    <div class="ach-card locked"><div class="ach-ico">🚀</div><div><div class="ach-title">FIRST JOB</div><div class="ach-desc">Land game dev role</div><div class="ach-xp">+5000 XP</div></div></div>
+    <div class="ach-card locked"><div class="ach-ico">💰</div><div><div class="ach-title">STEAM LAUNCH</div><div class="ach-desc">Publish on Steam</div><div class="ach-xp">+10000 XP</div></div></div>
+    <div class="ach-card locked"><div class="ach-ico">👑</div><div><div class="ach-title">STUDIO FOUNDER</div><div class="ach-desc">Start own studio</div><div class="ach-xp">+99999 XP</div></div></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="sec">
+  <div class="sec-head reveal"><div class="sec-tag">// 06 — JOIN MY PARTY</div><h2 class="sec-title">CONTACT</h2><div class="px-rule"></div></div>
+  <div style="font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--muted);margin-bottom:2rem;letter-spacing:1px;" class="reveal">Ready to collaborate? Whether you're HR, a studio, or a fellow dev — let's build something legendary.</div>
+  <div class="ct-row reveal">
+    <a class="ct-card" href="mailto:yokeshyogi845@gmail.com"><div class="ct-ico">📧</div><div class="ct-type">EMAIL</div><div class="ct-val">yokeshyogi845@gmail.com</div></a>
+    <a class="ct-card" href="https://github.com/yokeshwaranav" target="_blank" rel="noopener"><div class="ct-ico">⌨️</div><div class="ct-type">GITHUB</div><div class="ct-val">github.com/yokeshwaranav</div></a>
+    <a class="ct-card" href="https://linkedin.com/in/yokeshwaran-a-v-5859182a4" target="_blank" rel="noopener"><div class="ct-ico">🔗</div><div class="ct-type">LINKEDIN</div><div class="ct-val">yokeshwaran-a-v</div></a>
+  </div>
+</section>
+
+<footer>
+  <div>© 2025 YOKESHWARAN A V — GAME DEVELOPER</div>
+  <div style="margin-top:0.5rem;color:#1a1a1a;letter-spacing:1px;">MADE WITH LOVE AND TOO MANY ENERGY DRINKS</div>
+  <div class="fp-hp"><div class="hp"></div><div class="hp"></div><div class="hp"></div><div class="hp"></div><div class="hp"></div></div>
+</footer>
+</main>
+
+<script>
+/* ===== CURSOR ===== */
+const cur=document.getElementById('cursor'),cDot=document.getElementById('cursor-dot');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px'; cur.style.top=e.clientY+'px';
+  cDot.style.left=e.clientX+'px'; cDot.style.top=e.clientY+'px';
+});
+document.addEventListener('mousedown',()=>cur.style.borderColor='#ff6b35');
+document.addEventListener('mouseup',()=>cur.style.borderColor='#00ff88');
+
+/* ===== BOOT ===== */
+const BMSG=['Initializing game engine...','Loading asset pipeline...','Compiling shaders...','Spawning particles...','Checking Unity license...','Building worlds...','PLAYER ONE READY'];
+let bPct=0,bIdx=0;
+const bBar=document.getElementById('bootBar'),bTxt=document.getElementById('bootTxt'),bSys=document.getElementById('bootSys');
+function bootStep(){
+  bPct+=Math.random()*16+5; if(bPct>100)bPct=100;
+  bBar.style.width=bPct+'%';
+  bSys.textContent=BMSG[Math.min(bIdx++,BMSG.length-1)];
+  bTxt.textContent=Math.floor(bPct)+'%';
+  if(bPct<100){ setTimeout(bootStep,100+Math.random()*160); }
+  else{
+    bTxt.textContent='PRESS START';
+    setTimeout(()=>{
+      const b=document.getElementById('boot');
+      b.style.transition='opacity 0.8s'; b.style.opacity='0';
+      setTimeout(()=>{
+        b.style.display='none';
+        document.getElementById('xpBar').style.width='72%';
+        ['hEy','hName','hTitle','hStats','hCta'].forEach((id,i)=>{
+          setTimeout(()=>{
+            const el=document.getElementById(id);
+            if(el){el.style.transition='opacity 0.8s,transform 0.8s';el.style.opacity='1';el.style.transform='translateY(0)';}
+          },i*260+100);
+        });
+      },800);
+    },500);
+  }
+}
+setTimeout(bootStep,300);
+
+/* ===== STARS ===== */
+(function(){
+  const c=document.getElementById('starsCanvas'),x=c.getContext('2d');
+  function sz(){c.width=window.innerWidth;c.height=window.innerHeight;} sz();
+  window.addEventListener('resize',sz);
+  const S=[];for(let i=0;i<200;i++)S.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+0.2,a:Math.random(),da:Math.random()*0.006+0.001});
+  function draw(){
+    x.clearRect(0,0,c.width,c.height);
+    S.forEach(s=>{s.a+=s.da;if(s.a>1||s.a<0)s.da*=-1;x.beginPath();x.arc(s.x,s.y,s.r,0,Math.PI*2);x.fillStyle='rgba(255,255,255,'+s.a*0.7+')';x.fill();});
+    requestAnimationFrame(draw);
+  } draw();
+})();
+
+/* ===== WORLD BG ===== */
+(function(){
+  const c=document.getElementById('worldCanvas'),ctx=c.getContext('2d');
+  function sz(){c.width=window.innerWidth;c.height=window.innerHeight;} sz();
+  window.addEventListener('resize',sz);
+  let t=0;
+  const pl=[];for(let i=0;i<8;i++)pl.push({x:Math.random()*1400,w:60+Math.random()*80,sp:0.3+Math.random()*0.5});
+  const orbs=[];for(let i=0;i<10;i++)orbs.push({x:Math.random()*1600,y:Math.random()*0.65*(window.innerHeight||600),r:2+Math.random()*3,p:Math.random()*Math.PI*2});
+  let ff=0,ft=0;
+  function draw(){
+    const W=c.width,H=c.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#060a10';ctx.fillRect(0,0,W,H);
+    [[0.72,0.28,'#0b1a0b',0.3],[0.62,0.22,'#0d200d',0.5],[0.55,0.18,'#0f250f',0.8]].forEach(([by,h,col,sp])=>{
+      ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,H);
+      for(let i=0;i<=20;i++){const px=(i/20)*W,nx=(px+t*sp)/180;ctx.lineTo(px,by*H-Math.abs(Math.sin(nx)*h*H+Math.sin(nx*2.3)*h*H*0.4+Math.cos(nx*0.7)*h*H*0.3));}
+      ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+    });
+    ctx.fillStyle='#0a1a0a';ctx.fillRect(0,H*0.82,W,H*0.18);
+    for(let gx=0;gx<W;gx+=4){if(Math.floor((gx+t*0.5)/8)%2===0){ctx.fillStyle='#00ff8815';ctx.fillRect(gx,H*0.82,4,4);}}
+    orbs.forEach(o=>{
+      o.p+=0.03;
+      const ox=((o.x-t*0.5)%(W+20)+W+20)%(W+20)-10;
+      ctx.beginPath();ctx.arc(ox,o.y,o.r,0,Math.PI*2);ctx.fillStyle='rgba(0,255,136,'+(0.25+Math.sin(o.p)*0.15)+')';ctx.fill();
+    });
+    pl.forEach(p=>{
+      const py=H*0.3+Math.sin(p.x*0.01+t*0.01)*H*0.15;
+      p.x-=p.sp;if(p.x+p.w<-10)p.x=W+20;
+      ctx.fillStyle='#0d2a0d';ctx.fillRect(p.x,py,p.w,10);
+      for(let i=0;i<p.w;i+=6){ctx.fillStyle='#00ff88';ctx.fillRect(p.x+i,py,4,2);}
+    });
+    ft++;if(ft>=10){ft=0;ff=(ff+1)%2;}
+    const fx=W*0.14,fy=H*0.78,PS=5;
+    ctx.fillStyle='rgba(0,255,136,0.07)';ctx.fillRect(fx-8,fy+20,18,5);
+    [[[0,1,1,0],[1,1,1,1],[0,1,1,0],[1,0,0,1]],[[0,1,1,0],[1,1,1,1],[1,0,0,1],[0,1,1,0]]][ff].forEach((row,ri)=>row.forEach((cell,ci)=>{if(cell){ctx.fillStyle=ri<2?'#00ff88':'#00cc55';ctx.fillRect(fx+ci*PS,fy+ri*PS-(ff===1?1:0),PS,PS);}}));
+    t+=0.35;requestAnimationFrame(draw);
+  } draw();
+})();
+
+/* ===== PROJECT CANVASES ===== */
+function initPJ(id,type){
+  const c=document.getElementById(id);if(!c)return;
+  const ctx=c.getContext('2d');c.width=320;c.height=180;let t=0;
+  if(type===1){
+    (function d(){
+      ctx.fillStyle='#050f18';ctx.fillRect(0,0,320,180);
+      ctx.fillStyle='#0a1f10';for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(i*60-t%60,180);ctx.lineTo(i*60+30-t%60,80);ctx.lineTo(i*60+60-t%60,180);ctx.fill();}
+      ctx.fillStyle='#0f2a0f';ctx.fillRect(0,150,320,30);
+      [[(200-t*0.8+3600)%340-20,110,70],[(80-t*1.2+3600)%340-20,90,50]].forEach(([px,py,pw])=>{ctx.fillStyle='#1a3a1a';ctx.fillRect(px,py,pw,10);for(let i=0;i<pw;i+=8){ctx.fillStyle='#00ff88';ctx.fillRect(px+i,py,6,3);}});
+      const fx=60,fy=118+Math.sin(t*0.12)*4;
+      [[0,1,1,0],[1,1,1,1],[0,1,1,0],[1,0,0,1]].forEach((row,ri)=>row.forEach((cell,ci)=>{if(cell){ctx.fillStyle=ri===0?'#00ff88':'#00cc66';ctx.fillRect(fx+ci*7,fy+ri*7,7,7);}}));
+      for(let i=0;i<3;i++){const ex=(260+i*90-t*1.5+3600)%360-20;ctx.fillStyle='#ff6b35';ctx.fillRect(ex,135,14,14);}
+      for(let i=0;i<25;i++){const sx=(i*47+t*0.3)%320,sy=i*6%55+4;ctx.fillStyle='rgba(255,255,255,'+(0.15+Math.sin(t*0.1+i)*0.15)+')';ctx.fillRect(sx,sy,2,2);}
+      t++;requestAnimationFrame(d);
+    })();
+  } else if(type===2){
+    (function d(){
+      ctx.fillStyle='#080818';ctx.fillRect(0,0,320,180);
+      function ts(gx,gy,gz){const f=90/(gz+90);return[160+gx*f,90+gy*f];}
+      for(let r=0;r<11;r++)for(let c2=0;c2<15;c2++){
+        const pts=[];[[r,c2],[r,c2+1],[r+1,c2+1],[r+1,c2]].forEach(([rr,cc])=>{
+          const gx=(cc/15-0.5)*200,gz=((rr/11)*160-80+t*0.4+160)%160-80;
+          const gy=Math.sin(gx*0.04+rr*0.5+t*0.02)*18+Math.cos(cc*0.6+t*0.015)*12+60;
+          pts.push(ts(gx,gy,gz));
+        });
+        ctx.strokeStyle='rgba(168,85,247,0.32)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+      }
+      t+=0.5;requestAnimationFrame(d);
+    })();
+  } else {
+    (function d(){
+      ctx.fillStyle='#080808';ctx.fillRect(0,0,320,180);
+      for(let i=0;i<150;i++){ctx.fillStyle='rgba(255,255,255,'+(Math.random()*0.2)+')';ctx.fillRect(Math.random()*320,Math.random()*180,Math.random()*4+1,1);}
+      if(Math.random()<0.05){ctx.fillStyle='rgba(0,255,136,0.1)';ctx.fillRect(0,Math.random()*180,320,Math.random()*7+2);}
+      if(Math.floor(t/25)%2===0){ctx.fillStyle='rgba(0,255,136,0.5)';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('ACCESS DENIED',160,95);}
+      t++;setTimeout(()=>requestAnimationFrame(d),80);
+    })();
+  }
+}
+initPJ('pj1',1);initPJ('pj2',2);initPJ('pj3',3);
+
+/* ===== SCROLL REVEAL ===== */
+const revObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('in');
+      e.target.querySelectorAll('.cfill').forEach(f=>{f.style.width=(f.dataset.w||0)+'%';});
+    }
+  });
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>revObs.observe(el));
+
+/* =================================================================
+   YOKO — SMART SCROLL-AWARE PIXEL COMPANION
+   Full section detection: hero, about, skills, projects (with
+   individual project sub-detection), education, achievements, contact
+   ================================================================= */
+(function(){
+  const canvas=document.getElementById('yokoCanvas');
+  const bubble=document.getElementById('yoko-bubble');
+  const label=document.getElementById('yoko-label');
+  if(!canvas||!bubble) return;
+  const ctx=canvas.getContext('2d');
+
+  /* sizing */
+  let CW,GND=94;
+  function resize(){ CW=canvas.width=window.innerWidth; canvas.height=110; GND=94; }
+  resize(); window.addEventListener('resize',resize);
+
+  /* ---- Sprite definitions ---- */
+  const SC=6; // scale: each pixel = 6x6
+  const PAL={G:'#00ff88',D:'#00bb66',E:'#ffffff',Y:'#ffee44',O:'#ff6b35',W:'#aaffdd',R:'#ff4455',B:'#38bdf8'};
+
+  const RAW={
+    idle0: ['.GGGGGG.','GGEEGGG.','GGEGGGG.','GGGGGGG.','..GGGG..','..G..G..','..G..G..','........'],
+    idle1: ['.GGGGGG.','GGEEGGG.','GGEGGGG.','GGGGGGG.','..GGGG..','...GG...','..G..G..','........'],
+    walk0: ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGG.','..GGGG..','GG.GG...','...GG.GG'],
+    walk1: ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGG.','..GGGG..','...GG.GG','GG.GG...'],
+    jump0: ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','GGGGGGGG','G......G','........','........'],
+    wave0: ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','GGGGGGGG','..GGGG..','G..GG.GG','..G.....'],
+    wave1: ['.YGGGGGG','GGEEGGG.','GGEGGGG.','GGGGGGG.','GGGGGGGG','..GGGG..','G..GG.G.','..G.....'],
+    atk0:  ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGG.','..GGGG..','G..GG.YY','..GGYYY.'],
+    atk1:  ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGG.','..GGGG..','G..GGYYY','..GGY...'],
+    sit0:  ['.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGG.','.GGGGGG.','GGGGGGG.','........','........'],
+    cheer0:['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','GGGGGGGG','YGGGGGY.','Y..GG..Y','........'],
+    cheer1:['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGG.','YGGGGGY.','YY.GG.YY','........'],
+    read0: ['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.WWWWWW.','GWWWWWWG','G.WWWW.G','........'],
+    think0:['..GGGG..','.GGGGGG.','GGBBGGG.','GGBBGGG.','.GGGGGG.','..GGGG..','G..GG..G','........'],
+    think1:['..GGGG..','.GGGGGG.','GGBBGGG.','GGBBGGG.','.GGGGGG.','..GGGG..','GG.GG.GG','........'],
+    point0:['..GGGG..','.GGGGGG.','GGEEGGG.','GGEGGGG.','.GGGGGGG','..GGGGGG','G..GG...','..G.....'],
+    excited0:['..GGGG..','.GGGGGG.','GGYYGGG.','GGYGGGG.','.GGGGGG.','GGGGGGGG','G..GG..G','........'],
+    cry0:  ['..GGGG..','.GGGGGG.','GGBBGGG.','GGBBGGG.','.GGGGGG.','B.GGGG.B','G..GG..G','........'],
+    ninja0:['..OOOO..','.OOOOOO.','OOEEOOO.','OOEOOOO.','.OOOOOO.','..OOOO..','O..OO..O','........'],
+    ninja1:['..OOOO..','.OOOOOO.','OOEEOOO.','OOEOOOO.','OOOOOOOO','..OOOO..','OO.OO.OO','........'],
+    spin0: ['..GGGG..','..GGGG..','..GGGG..','GGGGGGGG','GGGGGGGG','..GGGG..','..GGGG..','..GGGG..'],
+    spin1: ['....GGGG','....GGGG','GGGGGGGG','GGGG....','....GGGG','GGGGGGGG','GGGG....','........'],
+  };
+
+  /* Pre-parse all sprites into pixel arrays */
+  const FC={};
+  Object.keys(RAW).forEach(k=>{
+    FC[k]=[];
+    RAW[k].forEach((row,ry)=>{
+      [...row].forEach((ch,rx)=>{ if(PAL[ch]) FC[k].push([rx,ry,PAL[ch]]); });
+    });
+  });
+
+  /* Animation sets per state */
+  function getFrames(s){
+    const m={
+      idle:['idle0','idle1'], walk:['walk0','walk1'], jump:['jump0','jump0'],
+      wave:['wave0','wave1'], attack:['atk0','atk1'], sit:['sit0','sit0'],
+      cheer:['cheer0','cheer1'], read:['read0','read0'], think:['think0','think1'],
+      point:['point0','point0'], excited:['excited0','excited0'],
+      cry:['cry0','cry0'], ninja:['ninja0','ninja1'],
+      spin:['spin0','spin1']
+    };
+    return m[s]||['idle0','idle1'];
+  }
+
+  /* ---- Dialogue banks per section/event ---- */
+  const DLG={
+    /* --- SECTIONS --- */
+    hero:[
+      "HI! I'M YOKO!",
+      "WELCOME TO\nYOKESH'S PAGE!",
+      "CLICK ME!\nI REACT! :)",
+      "SCROLL DOWN\nTO SEE MORE!",
+      "HE MADE ME\nIN UNITY TOO!",
+    ],
+    about:[
+      "HIS BIO\nIS RIGHT THERE!",
+      "3RD YEAR B.TECH!\nGO YOKESH!",
+      "PASSION STAT:\n99 OUT OF 100!",
+      "UNITY 85/100!\nTHAT'S STRONG!",
+      "C# IS HIS\nFAVOURITE SWORD!",
+      "HE ALSO KNOWS\nPYTHON + GIT!",
+    ],
+    skills:[
+      "THE SKILL TREE\nIS LOADING...",
+      "UNITY =\nHIS HOME ENGINE!",
+      "BLENDER SKILLS\nSTILL GROWING!",
+      "UNREAL ENGINE\nUNLOCKED TOO!",
+      "C++ AND PYTHON:\nDOUBLE DAMAGE!",
+      "GAME DESIGN:\n4/5 STARS!",
+    ],
+    /* Project-specific lines */
+    proj_frog:[
+      "THAT'S ME!!\nI'M FROG NINJA!",
+      "I HAVE ENEMY AI!\nSCARY STUFF!",
+      "CLICK THE CARD\nTO PLAY ME!",
+      "HE CODED\nEVERY PIXEL!",
+      "TIGHT CONTROLS!\nTRY IT!",
+    ],
+    proj_terra:[
+      "TERRA UNKNOWN!\nSTILL COOKING!",
+      "CUSTOM HLSL\nSHADERS INSIDE!",
+      "BLENDER ASSETS\nHANDCRAFTED!",
+      "OPEN WORLD\nIN PROGRESS!",
+    ],
+    proj_secret:[
+      "I CAN'T TELL\nYOU THIS ONE!",
+      "TOP SECRET!\nI'M SWORN IN!",
+      "CLASSIFIED!\nMOVE ALONG!",
+      "...ZZZ...\nNOTHING HERE!",
+    ],
+    projects:[
+      "QUEST LOG!\nHIS BUILDS!",
+      "ALL PROJECTS\nACTUALLY SHIP!",
+      "NO VAPORWARE\nHERE! REAL CODE!",
+    ],
+    education:[
+      "TRAINING ARC!\nSTILL ONGOING!",
+      "B.TECH IT:\n2023 TO 2027!",
+      "THEORY +\nPRACTICE COMBO!",
+      "GRAD IN 2027!\nWATCH OUT!",
+    ],
+    achievements:[
+      "TROPHY ROOM!\nSO SHINY!",
+      "FROG NINJA:\nFIRST TROPHY!",
+      "ITCH.IO LAUNCH\nUNLOCKED!",
+      "STEAM TROPHY\nSTILL LOCKED!",
+      "STUDIO FOUNDER\nCOMING SOON!",
+      "HE'S HALFWAY\nTO LEGEND!",
+    ],
+    contact:[
+      "HIRE HIM!\nSERIOUSLY!",
+      "HE'S AVAILABLE!\nSEND A MSG!",
+      "PERFECT TEAM\nPLAYER RIGHT?",
+      "EMAIL IS\nBEST METHOD!",
+      "CHECK GITHUB\nTOO! GO ON!",
+    ],
+    /* Event lines */
+    click1:["HEY! OW!","CAREFUL THERE!","I FELT THAT!","STOP IT! :)"],
+    click2:["OKAY OKAY!!","I GIVE UP!","YOU WIN!\nFOR NOW!"],
+    attack:["NINJA KICK!!","HYAAA!!","TAKE THAT!!","COMBO HIT!"],
+    near:["PSST! HI!","YOU FOUND ME!","HELLO THERE!","*WAVES*"],
+    idle_long:["...ZZZ...","STILL HERE?","SCROLL MORE!","*YAWNS*","GREAT PAGE HUH?"],
+    scroll_up:["GOING BACK UP?","TAKE ANOTHER\nLOOK!","SPOTTED SOMETHING?"],
+    scroll_fast:["SLOW DOWN!\nEnjoy it!","WHOA SPEEDY!","HEY WAIT UP!"],
+  };
+
+  function rnd(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  /* ---- State machine ---- */
+  let cx=160, vx=0, facing=1;
+  let state='idle', stTimer=0;
+  let aFr=0, aTk=0;
+  let bubbleOn=false, bubTO=null;
+  let aiCD=140, idleCD=360;
+  let clickCount=0, clickCD=0;
+  let curSec='hero', curSubsec='';
+  let lastScrollY=0, lastScrollTime=Date.now();
+  let mxp=-999, myp=-999;
+  let introShown=false;
+
+  function showBubble(txt, ms){
+    ms=ms||3000;
+    bubble.textContent=txt;
+    bubble.style.opacity='1';
+    bubbleOn=true;
+    clearTimeout(bubTO);
+    bubTO=setTimeout(()=>{ bubble.style.opacity='0'; bubbleOn=false; }, ms);
+  }
+
+  function setState(s, dur){
+    state=s; stTimer=dur||0; aFr=0; aTk=0;
+  }
+
+  /* ---- Section + sub-section detection ---- */
+  const SECTION_IDS=['hero','about','skills','projects','education','achievements','contact'];
+
+  function getActiveSection(){
+    const viewMid = window.scrollY + window.innerHeight * 0.42;
+    let sec='hero';
+    SECTION_IDS.forEach(id=>{
+      const el=document.getElementById(id);
+      if(el && el.getBoundingClientRect().top + window.scrollY <= viewMid) sec=id;
+    });
+    return sec;
+  }
+
+  function getActiveProject(){
+    // check which project card is most visible
+    const cards=[
+      {id:'proj-frog',   key:'proj_frog'},
+      {id:'proj-terra',  key:'proj_terra'},
+      {id:'proj-secret', key:'proj_secret'},
+    ];
+    let best=null, bestVis=0;
+    cards.forEach(c=>{
+      const el=document.getElementById(c.id);
+      if(!el) return;
+      const r=el.getBoundingClientRect();
+      const vis=Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+      if(vis>bestVis){ bestVis=vis; best=c.key; }
+    });
+    return bestVis>40 ? best : null;
+  }
+
+  /* state → animation + behavior mapping */
+  const SEC_ANIM={
+    hero:    {anim:'wave',   dur:80},
+    about:   {anim:'think',  dur:80},
+    skills:  {anim:'point',  dur:70},
+    projects:{anim:'excited',dur:70},
+    education:{anim:'read',  dur:80},
+    achievements:{anim:'cheer', dur:80},
+    contact: {anim:'ninja',  dur:80},
+  };
+
+  /* ---- Scroll listener ---- */
+  let scrollTicking=false;
+  window.addEventListener('scroll',()=>{
+    if(scrollTicking) return;
+    scrollTicking=true;
+    requestAnimationFrame(()=>{
+      const now=Date.now();
+      const dy=window.scrollY - lastScrollY;
+      const dt=now - lastScrollTime;
+      const speed=Math.abs(dy)/(dt||1)*1000; // px/s
+
+      // fast scroll
+      if(speed > 1800 && !bubbleOn){
+        showBubble(rnd(DLG.scroll_fast),2000);
+        setState('spin',40);
+      }
+      // scroll up
+      if(dy < -30 && !bubbleOn && Math.random()<0.35){
+        showBubble(rnd(DLG.scroll_up),2000);
+      }
+
+      lastScrollY=window.scrollY;
+      lastScrollTime=now;
+
+      // section change
+      const newSec=getActiveSection();
+      if(newSec !== curSec){
+        curSec=newSec;
+        curSubsec='';
+        const cfg=SEC_ANIM[newSec]||{anim:'idle',dur:60};
+        setState(cfg.anim, cfg.dur);
+        // slight delay so anim plays first
+        setTimeout(()=>{
+          if(!bubbleOn) showBubble(rnd(DLG[newSec]||DLG.hero), 3200);
+        },600);
+        idleCD=400;
+      }
+
+      // project sub-detection
+      if(curSec==='projects'){
+        const sub=getActiveProject();
+        if(sub && sub!==curSubsec){
+          curSubsec=sub;
+          setState('excited',65);
+          setTimeout(()=>{ if(!bubbleOn) showBubble(rnd(DLG[sub]||DLG.projects),3200); },400);
+        }
+      }
+
+      scrollTicking=false;
+    });
+  });
+
+  /* ---- Mouse proximity ---- */
+  document.addEventListener('mousemove',e=>{
+    mxp=e.clientX; myp=e.clientY;
+  });
+
+  /* ---- Click on Yoko ---- */
+  document.addEventListener('click',e=>{
+    const dist=Math.abs(e.clientX-cx);
+    if(dist < 48 && e.clientY > window.innerHeight-120){
+      clickCount++;
+      if(clickCD>0) return;
+      clickCD=40;
+      if(clickCount>=5){
+        clickCount=0;
+        setState('attack',55);
+        showBubble(rnd(DLG.attack),2200);
+      } else if(clickCount>=3){
+        setState('jump',50);
+        showBubble(rnd(DLG.click2),2000);
+      } else {
+        setState('jump',45);
+        showBubble(rnd(DLG.click1),1800);
+      }
+    }
+  });
+
+  /* ---- Draw Yoko sprite ---- */
+  function drawYoko(x,y,fkey,flip){
+    const pixels=FC[fkey]||FC['idle0'];
+    ctx.save();
+    // shadow
+    ctx.fillStyle='rgba(0,255,136,0.07)';
+    ctx.fillRect(x-SC*4, y+SC*8.2, SC*8, SC*0.5);
+    if(flip){ ctx.translate(x,y); ctx.scale(-1,1); ctx.translate(-SC*4,0); }
+    else { ctx.translate(x-SC*4,y); }
+    pixels.forEach(([px,py,col])=>{ ctx.fillStyle=col; ctx.fillRect(px*SC,py*SC,SC,SC); });
+    ctx.restore();
+  }
+
+  /* ---- Main loop ---- */
+  function loop(){
+    requestAnimationFrame(loop);
+    ctx.clearRect(0,0,CW,canvas.height);
+
+    /* tick cooldowns */
+    if(stTimer>0) stTimer--;
+    if(clickCD>0) clickCD--;
+    if(stTimer===0 && ['jump','attack','wave','cheer','excited','ninja','spin','point','read','think','cry'].includes(state)){
+      setState('idle');
+    }
+    aiCD--;
+    idleCD--;
+
+    /* AI wander */
+    if(aiCD<=0 && state==='idle'){
+      const r=Math.random();
+      if(r<0.28){
+        const tgt=80+Math.random()*(CW-160);
+        vx=tgt>cx?1.8:-1.8; facing=vx>0?1:-1;
+        setState('walk', 50+Math.floor(Math.random()*60));
+        aiCD=180;
+      } else if(r<0.40){
+        setState('sit',120); aiCD=200;
+        if(!bubbleOn) showBubble(rnd(DLG.idle_long),2800);
+      } else if(r<0.50){
+        setState('jump',50); aiCD=100;
+      } else {
+        aiCD=70+Math.floor(Math.random()*80);
+      }
+    }
+
+    /* idle reminder */
+    if(idleCD<=0 && (state==='idle'||state==='sit') && !bubbleOn){
+      const bank=curSubsec && DLG[curSubsec] ? curSubsec : curSec;
+      showBubble(rnd(DLG[bank]||DLG.hero), 3200);
+      const cfg=SEC_ANIM[curSec]||{anim:'idle',dur:60};
+      setState(cfg.anim, cfg.dur);
+      idleCD=380+Math.floor(Math.random()*300);
+    }
+
+    /* mouse proximity wave */
+    const nearY = myp > window.innerHeight-200;
+    const nearX = Math.abs(mxp-cx) < 180;
+    if(nearX && nearY && state==='idle' && !bubbleOn && Math.random()<0.008){
+      facing = mxp>cx ? 1 : -1;
+      setState('wave',70);
+      showBubble(rnd(DLG.near),2000);
+    }
+
+    /* walk movement */
+    if(state==='walk') cx+=vx;
+    if(cx<52){cx=52; vx=Math.abs(vx); facing=1;}
+    if(cx>CW-52){cx=CW-52; vx=-Math.abs(vx); facing=-1;}
+
+    /* vertical: jump arc */
+    let dy = GND - SC*8;
+    if(state==='jump'){ const p=1-(stTimer/45); dy-=Math.sin(Math.max(0,Math.min(1,p))*Math.PI)*SC*5; }
+    if(state==='sit') dy+=SC;
+    if(state==='spin'){ dy-=Math.abs(Math.sin(Date.now()*0.015))*SC*3; }
+
+    /* animation frame */
+    const spd = state==='walk'?7 : state==='attack'?4 : state==='wave'?6 : state==='cheer'?5 : state==='spin'?3 : 16;
+    aTk++; if(aTk>=spd){aTk=0; aFr=(aFr+1)%2;}
+    const fk=getFrames(state)[aFr];
+
+    /* ground line */
+    ctx.strokeStyle='rgba(0,255,136,0.04)';
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,GND); ctx.lineTo(CW,GND); ctx.stroke();
+
+    drawYoko(cx, dy, fk, facing===-1);
+
+    /* bubble position follows Yoko */
+    const bxRaw = cx - 16;
+    const bxClamped = Math.max(8, Math.min(bxRaw, CW-268));
+    bubble.style.left = bxClamped+'px';
+    bubble.style.bottom = (canvas.height - dy + 6)+'px';
+  }
+
+  /* Intro sequence */
+  setTimeout(()=>{
+    setState('cheer',90);
+    showBubble("HI! I'M YOKO!\nI GUARD THIS PAGE!", 3500);
+    idleCD=500; aiCD=160;
+    loop();
+  }, 3200);
+})();
+</script>
+</body>
+</html>
